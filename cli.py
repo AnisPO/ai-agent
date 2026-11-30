@@ -1,16 +1,18 @@
 import agent
+from currency_api import CurrencyAPIError, get_exchange_rate
 
 
 def print_help():
     print("\n--- Справка ---")
-    print("add <сумма> <категория>  - Добавить расход " "(пример: add 500 Продукты)")
-    print("show                     - Показать все расходы")
+    print("add <сумма> <категория> - Добавить расход " "(пример: add 500 Продукты)")
+    print("show - Показать все расходы")
     print(
-        "change <ID> <категория>  - Изменить категорию расхода "
+        "change <ID> <категория> - Изменить категорию расхода "
         "(пример: change 1 Транспорт)"
     )
-    print("help                     - Показать эту справку")
-    print("exit                     - Завершить работу\n")
+    print("rate <из> <в> - Узнать курс валют " "(пример: rate USD EUR)")
+    print("help - Показать эту справку")
+    print("exit - Завершить работу\n")
 
 
 def run_cli():
@@ -65,6 +67,22 @@ def run_cli():
                 )
             else:
                 print(agent.handle_change_category(parts[1], parts[2]))
+
+        elif command == "rate":
+            if len(parts) != 3:
+                print("Ошибка: Неверный формат. " "Используйте: rate USD EUR")
+                continue
+
+            try:
+                rate, rate_date = get_exchange_rate(parts[1], parts[2])
+                base = parts[1].upper()
+                target = parts[2].upper()
+
+                print(f"1 {base} = {rate} {target}")
+                print(f"Дата курса: {rate_date}")
+
+            except CurrencyAPIError as error:
+                print(f"Ошибка: {error}")
 
         else:
             print(
