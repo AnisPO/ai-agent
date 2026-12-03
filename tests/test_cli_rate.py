@@ -140,3 +140,43 @@ def test_cli_rate_errors_and_continue(monkeypatch, capsys, failure, message):
     assert message in output
     assert "--- Справка ---" in output
     assert "Завершение работы" in output
+
+
+@pytest.mark.parametrize(
+    "command, message",
+    [
+        ("rate u\u017fd eur", "Код исходной валюты"),
+        ("rate usd e\u017fr", "Код целевой валюты"),
+        ("rate us\u0131 eur", "Код исходной валюты"),
+        ("rate usd eu\u0131", "Код целевой валюты"),
+        ("rate u\u00df eur", "Код исходной валюты"),
+        ("rate usd e\u00df", "Код целевой валюты"),
+    ],
+)
+def test_cli_reject_non_ascii_currency(monkeypatch, capsys, command, message):
+    def handler(request):
+        pytest.fail("HTTP-запрос не должен выполняться")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        monkeypatch.setattr(
+            cli,
+            "get_exchange_rate",
+            lambda base, target: get_exchange_rate(base, target, client),
+        )
+
+        commands = iter([command, "help", "exit"])
+
+        monkeypatch.setattr(
+            "builtins.input",
+            lambda _: next(commands),
+        )
+
+        cli.run_cli()
+
+    output = capsys.readouterr().out
+
+    assert "Ошибка:" in output
+    assert message in output
+    assert "Дата курса:" not in output
+    assert "--- Справка ---" in output
+    assert "Завершение работы" in output

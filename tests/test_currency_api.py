@@ -161,3 +161,54 @@ def test_get_exchange_rate_creates_client(monkeypatch):
         0.91794,
         "2026-11-30",
     )
+
+
+@pytest.mark.parametrize(
+    "base, target, message",
+    [
+        ("u\u017fd", "eur", "Код исходной валюты"),
+        ("usd", "e\u017fr", "Код целевой валюты"),
+        ("us\u0131", "eur", "Код исходной валюты"),
+        ("usd", "eu\u0131", "Код целевой валюты"),
+        ("u\u00df", "eur", "Код исходной валюты"),
+        ("usd", "e\u00df", "Код целевой валюты"),
+        ("\u0423SD", "eur", "Код исходной валюты"),
+        ("usd", "\u0415UR", "Код целевой валюты"),
+        ("\uff35\uff33\uff24", "eur", "Код исходной валюты"),
+        ("usd", "\uff25\uff35\uff32", "Код целевой валюты"),
+    ],
+)
+def test_reject_non_ascii_currency_codes(base, target, message):
+    def handler(request):
+        pytest.fail("HTTP-запрос при неверном коде валюты запрещён")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(CurrencyAPIError, match=message):
+            get_exchange_rate(base, target, client)
+
+
+@pytest.mark.parametrize(
+    "base, target",
+    [
+        ("USD", "EUR"),
+        ("usd", "eur"),
+        ("uSd", "eUr"),
+        ("Usd", "Eur"),
+        ("USD", "eur"),
+        ("usd", "EUR"),
+    ],
+)
+def test_accept_ascii_currency_codes(base, target):
+    def handler(request):
+        assert request.method == "GET"
+        assert dict(request.url.params) == {
+            "base": "USD",
+            "symbols": "EUR",
+        }
+        return httpx.Response(200, json=VALID_RESPONSE)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert get_exchange_rate(base, target, client) == (
+            0.91794,
+            "2026-11-30",
+        )

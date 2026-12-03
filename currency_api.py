@@ -15,16 +15,19 @@ class CurrencyAPIError(Exception):
 def get_exchange_rate(base, target, client=None):
     """Получить курс одной валюты относительно другой."""
 
-    base = base.strip().upper()
-    target = target.strip().upper()
+    base = base.strip()
+    target = target.strip()
 
-    if not re.fullmatch(r"[A-Z]{3}", base):
+    if not re.fullmatch(r"[A-Za-z]{3}", base):
         raise CurrencyAPIError(
             "Код исходной валюты должен содержать 3 латинские буквы."
         )
 
-    if not re.fullmatch(r"[A-Z]{3}", target):
+    if not re.fullmatch(r"[A-Za-z]{3}", target):
         raise CurrencyAPIError("Код целевой валюты должен содержать 3 латинские буквы.")
+
+    base = base.upper()
+    target = target.upper()
 
     if base == target:
         raise CurrencyAPIError("Укажите две разные валюты.")
