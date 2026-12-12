@@ -1,5 +1,7 @@
 import agent
+from chat import ChatSession
 from currency_api import CurrencyAPIError, get_exchange_rate
+from llm_api import LLMClient, LLMError
 
 
 def print_help():
@@ -11,8 +13,43 @@ def print_help():
         "(пример: change 1 Транспорт)"
     )
     print("rate <из> <в> - Узнать курс валют " "(пример: rate USD EUR)")
+    print("chat - Обсудить бюджет с моделью (/clear - очистить чат, /exit - выйти)")
     print("help - Показать эту справку")
     print("exit - Завершить работу\n")
+
+
+def run_chat():
+    try:
+        session = ChatSession(LLMClient.from_env())
+    except LLMError as error:
+        print(f"Ошибка настройки чата: {error}")
+        return
+
+    print("Чат запущен. /clear — очистить историю, /exit — вернуться к командам.")
+    print("Текст диалога отправляется провайдеру. Не вводите секретные данные.")
+    while True:
+        try:
+            text = input("chat> ").strip()
+            if not text:
+                continue
+            if text.lower() == "/exit":
+                break
+            if text.lower() == "/clear":
+                session.clear()
+                print("История чата очищена.")
+                continue
+            if text.startswith("/"):
+                print("Неизвестная команда чата. Используйте /clear или /exit.")
+                continue
+
+            print(session.ask(text))
+        except LLMError as error:
+            print(f"Ошибка: {error}")
+        except (KeyboardInterrupt, EOFError):
+            print()
+            break
+
+    print("Возврат к командам агента.")
 
 
 def run_cli():
@@ -67,6 +104,12 @@ def run_cli():
                 )
             else:
                 print(agent.handle_change_category(parts[1], parts[2]))
+
+        elif command == "chat":
+            if len(parts) != 1:
+                print("Ошибка: Команда chat не принимает аргументы.")
+            else:
+                run_chat()
 
         elif command == "rate":
             if len(parts) != 3:
