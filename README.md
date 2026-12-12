@@ -36,7 +36,7 @@
 - **Форматтер:** `black`
 - **Хранение данных:** локальный JSON-файл `data/expenses.json` с постоянным сохранением расходов.
 - **Автоматические тесты:** `pytest` и `pytest-cov`.
-- **Сетевое взаимодействие:** HTTPX, HTTPS, Frankfurter API, Groq Chat Completions.
+- **Сетевое взаимодействие:** HTTPX, HTTPS, Frankfurter API, Cloudflare Workers AI Chat Completions.
 - **Настройки чата** — переменные окружения и python-dotenv.
 - **Отладчик:** встроенный отладчик VS Code.
 
@@ -298,20 +298,27 @@ HTTP-запроса. Поддерживаются верхний, нижний �
 
 ### Настройка в Git Bash
 
-Пример использует [Groq Chat Completions](https://console.groq.com/docs/api-reference#chat-create)
-и модель [openai/gpt-oss-120b](https://console.groq.com/docs/model/openai/gpt-oss-120b).
-Для живого диалога создайте свой [ключ Groq](https://console.groq.com/keys).
+Для подключения используется Cloudflare Workers AI.
+В панели Cloudflare откройте AI → Workers AI → REST API.
+Создайте токен Workers AI и скопируйте Account ID.
+В примерах ниже замените ACCOUNT_ID на идентификатор своего аккаунта.
+В LLM_API_KEY передаётся секретный токен Workers AI.
+Реальные учётные данные не публикуются в репозитории.
+
+Пример использует [Cloudflare Workers AI Chat Completions](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)
+и модель [@cf/meta/llama-3.2-3b-instruct](https://developers.cloudflare.com/workers-ai/models/llama-3.2-3b-instruct/).
+Для живого диалога создайте свой [ключ Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
 После установки зависимостей задайте три переменные в текущем терминале.
 Строку с `read` выполните **отдельно**, вставьте ключ при запросе и нажмите Enter.
 При вводе символы скрыты.
 
 ```bash
-export LLM_BASE_URL=https://api.groq.com/openai/v1
-export LLM_MODEL=openai/gpt-oss-120b
+export LLM_BASE_URL=https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1
+export LLM_MODEL=@cf/meta/llama-3.2-3b-instruct
 ```
 
 ```bash
-read -rsp 'Ключ Groq: ' LLM_API_KEY && export LLM_API_KEY && echo
+read -rsp 'Ключ Cloudflare Workers AI: ' LLM_API_KEY && export LLM_API_KEY && echo
 ```
 
 ```bash
@@ -323,8 +330,8 @@ python main.py
 Кодировка файла — UTF-8. Пример шаблона без ключа:
 
 ```dotenv
-LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_MODEL=openai/gpt-oss-120b
+LLM_BASE_URL=https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1
+LLM_MODEL=@cf/meta/llama-3.2-3b-instruct
 LLM_API_KEY=
 ```
 
