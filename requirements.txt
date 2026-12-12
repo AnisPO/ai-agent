@@ -11,3 +11,4 @@ pyflakes==4.1.0
 pytokens==0.4.1
 pytest
 pytest-cov
+httpx==0.29.0
