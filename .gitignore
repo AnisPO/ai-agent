@@ -17,3 +17,11 @@ htmlcov/
 coverage.xml
 
 coverage.json
+
+# Private configuration, local data and caches
+.env.*
+!.env.example
+data/
+.venv*/
+.mypy_cache/
+.ruff_cache/

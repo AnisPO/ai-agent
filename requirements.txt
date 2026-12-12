@@ -12,3 +12,4 @@ pytokens==0.4.1
 pytest
 pytest-cov
 httpx==0.29.0
+python-dotenv==1.2.4
