@@ -98,3 +98,32 @@ def test_agent_handles_storage_error(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "add_expense", fail_add)
 
     assert "Ошибка хранения данных" in agent.handle_add("100", "Еда")
+
+
+def test_unavailable_storage(monkeypatch, capsys):
+    import runpy
+    from unittest.mock import Mock
+
+    import storage
+
+    failure = storage.StorageError("Тестовая ошибка загрузки")
+    monkeypatch.setattr(storage, "ExpenseStorage", Mock(side_effect=failure))
+    handlers = runpy.run_module("agent")
+    assert "Критическая ошибка хранилища" in capsys.readouterr().out
+    assert "недоступно" in handlers["handle_add"]("50", "Кафе")
+    assert "недоступно" in handlers["handle_show"]()
+    assert "недоступно" in handlers["handle_change_category"]("1", "Кафе")
+
+
+def test_change_category_storage_error(tmp_path, monkeypatch):
+    from storage import StorageError
+
+    storage = setup_storage(tmp_path, monkeypatch)
+    storage.add_expense(100, "Еда")
+
+    def fail_save():
+        raise StorageError("Ошибка записи")
+
+    monkeypatch.setattr(storage, "_save", fail_save)
+    assert "Ошибка хранения данных" in agent.handle_change_category("1", "Кафе")
+    assert storage.get_all()[0]["category"] == "Еда"

@@ -25,8 +25,9 @@ class LLMClient:
             url.scheme != "https"
             or not url.host
             or url.userinfo
-            or url.query
-            or url.fragment
+            or "?" in base_url
+            or "#" in base_url
+            or "%" in url.host
             or any(char.isspace() for char in base_url)
         ):
             raise LLMError("Укажите в LLM_BASE_URL базовый HTTPS-адрес API.")
@@ -39,7 +40,7 @@ class LLMClient:
         self._transport = transport
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, transport=None):
         """Переменные текущего процесса имеют приоритет над .env."""
         try:
             settings = dotenv_values(ENV_FILE, encoding="utf-8-sig", interpolate=False)
@@ -58,6 +59,7 @@ class LLMClient:
             required("LLM_BASE_URL"),
             required("LLM_MODEL"),
             required("LLM_API_KEY"),
+            transport=transport,
         )
 
     def ask(self, messages):

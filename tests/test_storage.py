@@ -120,3 +120,27 @@ def test_failed_category_change_rolls_back(tmp_path, monkeypatch):
         storage.change_category(1, "Покупки")
 
     assert storage.get_all() == [{"id": 1, "amount": 100.0, "category": "Еда"}]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        [],
+        {"expenses": [{"id": True, "category": "Еда", "amount": 5}], "next_id": 2},
+        {"expenses": [{"id": 2, "category": "Еда", "amount": 5}], "next_id": 2},
+    ],
+)
+def test_invalid_records_and_next_id(tmp_path, data):
+    path = tmp_path / "expenses.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(StorageError, match="Не удалось загрузить"):
+        ExpenseStorage(path)
+
+
+def test_write_to_unavailable_directory(tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_text("занято", encoding="utf-8")
+    storage = ExpenseStorage(blocked / "expenses.json")
+    with pytest.raises(StorageError, match="Не удалось сохранить"):
+        storage.add_expense(100, "Еда")
+    assert storage.get_all() == []
